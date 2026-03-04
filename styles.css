@@ -288,7 +288,13 @@ textarea {
 
 .prompt-card:hover {
   box-shadow: var(--shadow-card-hover);
-  transform: translateY(-2px);
+}
+
+/* Guard transform behind no-preference so users who opt out of motion don't see the lift */
+@media (prefers-reduced-motion: no-preference) {
+  .prompt-card:hover {
+    transform: translateY(-2px);
+  }
 }
 
 /* Favourited card: accent border gives an at-a-glance grid signal */
@@ -402,6 +408,134 @@ textarea {
 
 .prompt-card__delete:hover {
   background: var(--color-danger);
+  color: #fff;
+}
+
+/* --- Notes section --- */
+.prompt-card__notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+/* Toggle button: understated so it doesn't compete with primary actions */
+.prompt-card__notes-toggle {
+  align-self: flex-start;
+  background: transparent;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  /* --color-text ensures ~8:1 contrast on --color-bg (was --color-text-muted ~3.4:1, fails AA at sm size) */
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  /* inline-flex + min-height guarantees 44px touch target (WCAG 2.5.5) */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-sm);
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.prompt-card__notes-toggle:hover {
+  border-color: var(--color-primary);
+  color: var(--color-text);
+}
+
+.prompt-card__notes-toggle:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Chevron indicator rotates when expanded */
+.prompt-card__notes-toggle::after {
+  content: ' ▾';
+}
+
+.prompt-card__notes-toggle[aria-expanded="true"]::after {
+  content: ' ▴';
+}
+
+/* Collapsible body */
+.prompt-card__notes-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+/* Ensure the hidden attribute overrides display:flex — explicit display trumps the browser default [hidden]{display:none} */
+.prompt-card__notes-body[hidden] {
+  display: none;
+}
+
+/* Notes textarea — matches form textarea styling for consistency */
+.prompt-card__notes-input {
+  width: 100%;
+  padding: var(--space-sm);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  resize: vertical;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+/* :focus-visible avoids ring on mouse click; 0.40 opacity is perceptible on the card background */
+.prompt-card__notes-input:focus-visible {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(106, 171, 110, 0.40);
+}
+
+/* Action buttons sit side by side below the textarea */
+.prompt-card__notes-actions {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.prompt-card__notes-save {
+  /* var(--space-xs) replaces magic-number 2px; min-height meets 36px comfortable touch target */
+  padding: var(--space-xs) var(--space-md);
+  min-height: 36px;
+  background: var(--color-primary);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.prompt-card__notes-save:hover {
+  background: var(--color-primary-hover);
+}
+
+/* Focus ring — WCAG 2.4.7 Focus Visible (was missing for both notes action buttons) */
+.prompt-card__notes-save:focus-visible,
+.prompt-card__notes-delete:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.prompt-card__notes-delete {
+  /* var(--space-xs) replaces magic-number 2px; min-height meets 36px comfortable touch target */
+  padding: var(--space-xs) var(--space-md);
+  min-height: 36px;
+  background: transparent;
+  color: var(--color-danger);
+  border: 1.5px solid var(--color-danger);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.prompt-card__notes-delete:hover {
+  /* --color-danger-hover (#c95c5c) reaches ~4.5:1 contrast with #fff; --color-danger (#e07070) only ~3.1:1 */
+  background: var(--color-danger-hover);
   color: #fff;
 }
 

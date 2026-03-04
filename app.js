@@ -26,12 +26,12 @@ let activeFilter = 'all';
    Storage helpers
 ----------------------------------------------- */
 
-/** Read prompts from localStorage. Normalises legacy data that lacks isFavorite. */
+/** Read prompts from localStorage. Normalises legacy data that lacks isFavorite or notes. */
 function loadPrompts() {
   const raw = localStorage.getItem(STORAGE_KEY);
   const prompts = raw ? JSON.parse(raw) : [];
-  /* Migration: ensure isFavorite exists on prompts saved before this feature */
-  return prompts.map(p => ({ isFavorite: false, ...p }));
+  /* Migration: ensure isFavorite and notes exist on prompts saved before these features */
+  return prompts.map(p => ({ isFavorite: false, notes: '', ...p }));
 }
 
 /** Write the prompts array to localStorage. */
@@ -90,8 +90,72 @@ function createCard(prompt) {
   deleteBtn.setAttribute('aria-label', `Delete prompt: ${prompt.title}`);
   deleteBtn.addEventListener('click', () => handleDelete(prompt.id));
 
+  /* --- Notes section: collapsible, between preview and footer --- */
+  const notesSection = document.createElement('div');
+  notesSection.className = 'prompt-card__notes';
+
+  /* Toggle button — aria-expanded reflects current open/closed state */
+  const notesToggle = document.createElement('button');
+  notesToggle.className = 'prompt-card__notes-toggle';
+  /* Cards with an existing note open expanded by default so saved content is visible */
+  const hasNote = Boolean(prompt.notes);
+  notesToggle.setAttribute('aria-expanded', String(hasNote));
+  /* aria-controls links toggle to its panel — improves AT navigation (WAI-ARIA Authoring Practices) */
+  notesToggle.setAttribute('aria-controls', `notes-body-${prompt.id}`);
+  notesToggle.textContent = 'Notes';
+
+  /* Collapsible body — hidden attribute controls visibility */
+  const notesBody = document.createElement('div');
+  notesBody.className = 'prompt-card__notes-body';
+  /* Unique id required for aria-controls on the toggle (WAI-ARIA Authoring Practices) */
+  notesBody.id = `notes-body-${prompt.id}`;
+  if (!hasNote) notesBody.hidden = true;
+
+  /* Visually hidden label associates with the textarea for screen readers */
+  const notesLabel = document.createElement('label');
+  notesLabel.className = 'sr-only';
+  notesLabel.htmlFor = `notes-${prompt.id}`;
+  notesLabel.textContent = `Note for ${prompt.title}`;
+
+  const notesInput = document.createElement('textarea');
+  notesInput.className = 'prompt-card__notes-input';
+  notesInput.id = `notes-${prompt.id}`;
+  notesInput.rows = 3;
+  notesInput.value = prompt.notes;
+  notesInput.placeholder = 'Add a note…';
+
+  /* Action buttons row */
+  const notesActions = document.createElement('div');
+  notesActions.className = 'prompt-card__notes-actions';
+
+  const saveNoteBtn = document.createElement('button');
+  saveNoteBtn.className = 'prompt-card__notes-save';
+  saveNoteBtn.textContent = 'Save Note';
+  saveNoteBtn.setAttribute('aria-label', `Save note for ${prompt.title}`);
+  saveNoteBtn.addEventListener('click', () => handleSaveNote(prompt.id));
+
+  /* Delete Note only rendered when a note already exists */
+  const deleteNoteBtn = document.createElement('button');
+  deleteNoteBtn.className = 'prompt-card__notes-delete';
+  deleteNoteBtn.textContent = 'Delete Note';
+  deleteNoteBtn.setAttribute('aria-label', `Delete note for ${prompt.title}`);
+  deleteNoteBtn.hidden = !hasNote;
+  deleteNoteBtn.addEventListener('click', () => handleDeleteNote(prompt.id));
+
+  notesActions.append(saveNoteBtn, deleteNoteBtn);
+  notesBody.append(notesLabel, notesInput, notesActions);
+
+  /* Toggle click: flip aria-expanded and hidden on the body */
+  notesToggle.addEventListener('click', () => {
+    const isOpen = notesToggle.getAttribute('aria-expanded') === 'true';
+    notesToggle.setAttribute('aria-expanded', String(!isOpen));
+    notesBody.hidden = isOpen;
+  });
+
+  notesSection.append(notesToggle, notesBody);
+
   footer.append(favBtn, deleteBtn);
-  card.append(title, preview, footer);
+  card.append(title, preview, notesSection, footer);
   return card;
 }
 
@@ -145,12 +209,13 @@ function handleSubmit(e) {
 
   if (!title || !content) return;
 
-  /* New prompts start as unfavourited */
+  /* New prompts start as unfavourited with an empty note */
   const newPrompt = {
     id:         Date.now().toString(),
     title,
     content,
     isFavorite: false,
+    notes:      '',
   };
 
   const prompts = loadPrompts();
@@ -158,6 +223,36 @@ function handleSubmit(e) {
   savePrompts(prompts);
 
   form.reset();
+  renderCards();
+}
+
+/**
+ * Save the textarea value as the note for a prompt, then re-render.
+ * @param {string} id
+ */
+function handleSaveNote(id) {
+  const prompts = loadPrompts();
+  const prompt  = prompts.find(p => p.id === id);
+  if (!prompt) return;
+
+  /* Read from the textarea on the matching card */
+  const textarea = document.querySelector(`[data-id="${id}"] .prompt-card__notes-input`);
+  prompt.notes = textarea ? textarea.value.trim() : '';
+  savePrompts(prompts);
+  renderCards();
+}
+
+/**
+ * Clear the note for a prompt, save, re-render.
+ * @param {string} id
+ */
+function handleDeleteNote(id) {
+  const prompts = loadPrompts();
+  const prompt  = prompts.find(p => p.id === id);
+  if (!prompt) return;
+
+  prompt.notes = '';
+  savePrompts(prompts);
   renderCards();
 }
 
