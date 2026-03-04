@@ -1,3 +1,5 @@
+## Standard Prompt
+
 Create a prompt library application that lets users save and delete prompts.
 
 Users should be able to:
@@ -7,3 +9,7 @@ Users should be able to:
 - Delete prompts they no longer need
 
 Make it look clean and professional with HTML, CSS, and JavaScript.
+
+## Review
+
+Surprisingly good. No addition features, everything worke. It made some decisions for itself - style, darkmode. But it went better than expected.

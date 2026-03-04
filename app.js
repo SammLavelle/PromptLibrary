@@ -1,164 +1,147 @@
-/* ==========================================================================
-   Prompt Library – app.js
-   Handles: loading from localStorage, saving new prompts, deleting prompts,
-   and rendering the prompt list.
-   ========================================================================== */
+/* =============================================
+   Prompt Library — app.js
+   Handles: save, load, delete, render
+   Storage: localStorage key "promptLibrary"
+   ============================================= */
 
-const STORAGE_KEY = 'promptLibrary_prompts';
+const STORAGE_KEY = 'promptLibrary';
 
-/* ---------- DOM references ------------------------------------------------ */
-const form          = document.getElementById('promptForm');
-const titleInput    = document.getElementById('promptTitle');
-const contentInput  = document.getElementById('promptContent');
-const promptList    = document.getElementById('promptList');
-const emptyMessage  = document.getElementById('emptyMessage');
+/* --- DOM references --- */
+const form        = document.getElementById('promptForm');
+const titleInput  = document.getElementById('promptTitle');
+const contentInput= document.getElementById('promptContent');
+const cardGrid    = document.getElementById('cardGrid');
+const emptyState  = document.getElementById('emptyState');
 
+/* -----------------------------------------------
+   Storage helpers
+----------------------------------------------- */
 
-/* ---------- Data helpers --------------------------------------------------- */
-
-/** Read prompts array from localStorage. Returns [] if nothing stored. */
+/** Read the prompts array from localStorage. Returns [] if empty. */
 function loadPrompts() {
   const raw = localStorage.getItem(STORAGE_KEY);
   return raw ? JSON.parse(raw) : [];
 }
 
-/** Persist the prompts array to localStorage. */
+/** Write the prompts array to localStorage. */
 function savePrompts(prompts) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(prompts));
 }
 
-/** Add a new prompt object to the list and persist it. */
-function addPrompt(title, content) {
-  const prompts = loadPrompts();
+/* -----------------------------------------------
+   Rendering
+----------------------------------------------- */
 
-  /* Build a simple prompt object with a unique id and creation timestamp */
-  const prompt = {
-    id:        crypto.randomUUID(),
-    title:     title.trim(),
-    content:   content.trim(),
-    createdAt: new Date().toISOString(),
-  };
+/**
+ * Build a card element for a single prompt object.
+ * @param {{ id: string, title: string, content: string }} prompt
+ * @returns {HTMLElement}
+ */
+function createCard(prompt) {
+  /* Outer card */
+  const card = document.createElement('article');
+  card.className = 'prompt-card';
+  card.dataset.id = prompt.id;   /* store id for quick lookup on delete */
 
-  prompts.unshift(prompt); /* prepend so newest appears first */
-  savePrompts(prompts);
-  return prompt;
-}
+  /* Title */
+  const title = document.createElement('h3');
+  title.className = 'prompt-card__title';
+  title.textContent = prompt.title;
 
-/** Remove a prompt by id and persist the updated list. */
-function deletePrompt(id) {
-  const prompts = loadPrompts().filter(p => p.id !== id);
-  savePrompts(prompts);
-}
+  /* Content preview — first ~80 characters */
+  const preview = document.createElement('p');
+  preview.className = 'prompt-card__preview';
+  preview.textContent = prompt.content;   /* CSS clamps to 3 lines */
 
+  /* Delete button */
+  const deleteBtn = document.createElement('button');
+  deleteBtn.className = 'prompt-card__delete';
+  deleteBtn.textContent = 'Delete';
+  deleteBtn.setAttribute('aria-label', `Delete prompt: ${prompt.title}`);
+  deleteBtn.addEventListener('click', () => handleDelete(prompt.id));
 
-/* ---------- Rendering ------------------------------------------------------ */
-
-/** Format an ISO date string into a readable label, e.g. "3 Mar 2026, 14:05" */
-function formatDate(iso) {
-  return new Date(iso).toLocaleString(undefined, {
-    day:    'numeric',
-    month:  'short',
-    year:   'numeric',
-    hour:   '2-digit',
-    minute: '2-digit',
-  });
+  card.append(title, preview, deleteBtn);
+  return card;
 }
 
 /**
- * Build and return a <li> element for a single prompt.
- * Uses BEM class names matching the CSS component: prompt-card.
+ * Re-render the full card grid from storage.
+ * Shows or hides the empty-state message as appropriate.
  */
-function createPromptCard(prompt) {
-  const li = document.createElement('li');
-
-  /* BEM block */
-  li.className = 'prompt-card';
-  li.dataset.id = prompt.id; /* store id for deletion */
-
-  li.innerHTML = `
-    <div class="prompt-card__header">
-      <h3 class="prompt-card__title">${escapeHtml(prompt.title)}</h3>
-      <button
-        class="btn btn--ghost-danger prompt-card__delete"
-        aria-label="Delete prompt: ${escapeHtml(prompt.title)}"
-        data-id="${prompt.id}"
-      >Delete</button>
-    </div>
-    <p class="prompt-card__body">${escapeHtml(prompt.content)}</p>
-    <p class="prompt-card__meta">Saved ${formatDate(prompt.createdAt)}</p>
-  `;
-
-  return li;
-}
-
-/** Render the full prompt list from localStorage into the DOM. */
-function renderPrompts() {
+function renderCards() {
   const prompts = loadPrompts();
 
-  /* Clear existing cards */
-  promptList.innerHTML = '';
+  /* Remove all existing cards (but keep the empty-state element in the DOM) */
+  Array.from(cardGrid.querySelectorAll('.prompt-card')).forEach(el => el.remove());
 
   if (prompts.length === 0) {
-    /* Show the "no prompts" message and bail out */
-    emptyMessage.classList.remove('library__empty--hidden');
+    /* Show empty state */
+    emptyState.style.display = 'block';
     return;
   }
 
-  /* Hide the empty-state message */
-  emptyMessage.classList.add('library__empty--hidden');
+  /* Hide empty state and render a card for each prompt */
+  emptyState.style.display = 'none';
+  prompts.forEach(prompt => cardGrid.appendChild(createCard(prompt)));
+}
 
-  /* Append a card for each prompt */
-  prompts.forEach(prompt => {
-    promptList.appendChild(createPromptCard(prompt));
-  });
+/* -----------------------------------------------
+   Event handlers
+----------------------------------------------- */
+
+/**
+ * Handle form submission: validate, create prompt, save, re-render.
+ * @param {SubmitEvent} e
+ */
+function handleSubmit(e) {
+  e.preventDefault();
+
+  const title   = titleInput.value.trim();
+  const content = contentInput.value.trim();
+
+  /* Guard: both fields are required (HTML validation also covers this) */
+  if (!title || !content) return;
+
+  /* Build a new prompt object with a unique timestamp-based id */
+  const newPrompt = {
+    id:      Date.now().toString(),
+    title,
+    content,
+  };
+
+  /* Persist to localStorage */
+  const prompts = loadPrompts();
+  prompts.push(newPrompt);
+  savePrompts(prompts);
+
+  /* Clear the form fields */
+  form.reset();
+
+  /* Update the UI */
+  renderCards();
 }
 
 /**
- * Escape special HTML characters to prevent XSS when injecting
- * user-supplied text via innerHTML.
+ * Handle delete: remove prompt by id from storage, re-render.
+ * @param {string} id
  */
-function escapeHtml(str) {
-  return str
-    .replace(/&/g,  '&amp;')
-    .replace(/</g,  '&lt;')
-    .replace(/>/g,  '&gt;')
-    .replace(/"/g,  '&quot;')
-    .replace(/'/g,  '&#039;');
+function handleDelete(id) {
+  const prompts = loadPrompts();
+
+  /* Filter out the prompt with the matching id */
+  const updated = prompts.filter(p => p.id !== id);
+  savePrompts(updated);
+
+  /* Update the UI */
+  renderCards();
 }
 
+/* -----------------------------------------------
+   Initialisation
+----------------------------------------------- */
 
-/* ---------- Event listeners ------------------------------------------------ */
+/* Attach submit listener */
+form.addEventListener('submit', handleSubmit);
 
-/** Handle form submission – validate, save, re-render, reset. */
-form.addEventListener('submit', function (e) {
-  e.preventDefault(); /* prevent page reload */
-
-  const title   = titleInput.value;
-  const content = contentInput.value;
-
-  if (!title || !content) return; /* browser validation covers this, but be safe */
-
-  addPrompt(title, content);
-  renderPrompts();
-  form.reset(); /* clear inputs after saving */
-  titleInput.focus(); /* return focus to first field */
-});
-
-/**
- * Handle delete via event delegation on the list container.
- * One listener covers all current and future cards.
- */
-promptList.addEventListener('click', function (e) {
-  const deleteBtn = e.target.closest('.prompt-card__delete');
-  if (!deleteBtn) return; /* click was not on a delete button */
-
-  const id = deleteBtn.dataset.id;
-  deletePrompt(id);
-  renderPrompts();
-});
-
-
-/* ---------- Initialise ----------------------------------------------------- */
-
-/* Render saved prompts when the page first loads */
-renderPrompts();
+/* Render any prompts already in localStorage on page load */
+renderCards();
