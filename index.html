@@ -36,6 +36,19 @@
               />
             </div>
 
+            <!-- Model field: records which AI model this prompt targets -->
+            <div class="prompt-form__field">
+              <label class="prompt-form__label" for="promptModel">Model</label>
+              <input
+                class="prompt-form__input"
+                type="text"
+                id="promptModel"
+                placeholder="e.g. claude-sonnet-4-6"
+                maxlength="100"
+                required
+              />
+            </div>
+
             <!-- Content field -->
             <div class="prompt-form__field">
               <label class="prompt-form__label" for="promptContent">Prompt</label>
@@ -74,6 +87,8 @@
       </main>
     </div>
 
+    <!-- metadata.js must load before app.js — app.js calls trackModel/updateTimestamps -->
+    <script src="metadata.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

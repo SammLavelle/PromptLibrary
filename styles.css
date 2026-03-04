@@ -411,6 +411,72 @@ textarea {
   color: #fff;
 }
 
+/* --- Metadata section --- */
+
+/* Container: subtle top border separates metadata from content preview */
+.prompt-card__metadata {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* Row holding model name and confidence badge side by side */
+.prompt-card__metadata-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+/* Model name: slightly stronger than surrounding muted text */
+.prompt-card__metadata-model {
+  font-weight: 600;
+  color: var(--color-text);
+  /* Prevent overflow on very long model strings */
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Confidence badge — shared base */
+.prompt-card__metadata-badge {
+  flex-shrink: 0;         /* never compress below its content width */
+  padding: 1px var(--space-xs);
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* High confidence: green — tokens well within range */
+.prompt-card__metadata-badge--high {
+  background: #d4f0d6;
+  color: #2e6e32;
+}
+
+/* Medium confidence: amber — estimate is less certain */
+.prompt-card__metadata-badge--medium {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+/* Low confidence: red — large texts estimate poorly */
+.prompt-card__metadata-badge--low {
+  background: #fde8e8;
+  color: #9b1c1c;
+}
+
+/* Token range and timestamp rows share the same muted style */
+.prompt-card__metadata-tokens,
+.prompt-card__metadata-time {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
 /* --- Notes section --- */
 .prompt-card__notes {
   display: flex;

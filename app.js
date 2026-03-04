@@ -14,6 +14,7 @@ const HEART_OUTLINE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 2
 /* --- DOM references --- */
 const form        = document.getElementById('promptForm');
 const titleInput  = document.getElementById('promptTitle');
+const modelInput  = document.getElementById('promptModel');   /* new: model name for metadata */
 const contentInput= document.getElementById('promptContent');
 const cardGrid    = document.getElementById('cardGrid');
 const emptyState  = document.getElementById('emptyState');
@@ -26,12 +27,12 @@ let activeFilter = 'all';
    Storage helpers
 ----------------------------------------------- */
 
-/** Read prompts from localStorage. Normalises legacy data that lacks isFavorite or notes. */
+/** Read prompts from localStorage. Normalises legacy data that lacks isFavorite, notes, or metadata. */
 function loadPrompts() {
   const raw = localStorage.getItem(STORAGE_KEY);
   const prompts = raw ? JSON.parse(raw) : [];
-  /* Migration: ensure isFavorite and notes exist on prompts saved before these features */
-  return prompts.map(p => ({ isFavorite: false, notes: '', ...p }));
+  /* Migration: add default values for fields added in later versions */
+  return prompts.map(p => ({ isFavorite: false, notes: '', metadata: null, ...p }));
 }
 
 /** Write the prompts array to localStorage. */
@@ -44,8 +45,83 @@ function savePrompts(prompts) {
 ----------------------------------------------- */
 
 /**
+ * Format an ISO 8601 string into a short human-readable form.
+ * Uses the browser locale; falls back to the raw string on parse failure.
+ * @param {string} isoStr
+ * @returns {string}
+ */
+function formatDate(isoStr) {
+  try {
+    return new Date(isoStr).toLocaleString(undefined, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+  } catch (_) {
+    return isoStr;
+  }
+}
+
+/**
+ * Build the metadata display element for a prompt card.
+ * Returns null when the prompt has no metadata (legacy entries).
+ * @param {{ model: string, createdAt: string, updatedAt: string, tokenEstimate: object }} metadata
+ * @returns {HTMLElement|null}
+ */
+function createMetadataEl(metadata) {
+  if (!metadata) return null;
+
+  const { model, createdAt, updatedAt, tokenEstimate } = metadata;
+  const { min, max, confidence } = tokenEstimate;
+
+  /* Wrapper — visually separates metadata from the content preview */
+  const el = document.createElement('div');
+  el.className = 'prompt-card__metadata';
+
+  /* --- Row 1: model name + confidence badge --- */
+  const headerRow = document.createElement('div');
+  headerRow.className = 'prompt-card__metadata-header';
+
+  const modelEl = document.createElement('span');
+  modelEl.className = 'prompt-card__metadata-model';
+  modelEl.textContent = model;
+
+  /* Badge colour is driven by a BEM modifier matching the confidence value */
+  const badge = document.createElement('span');
+  badge.className = `prompt-card__metadata-badge prompt-card__metadata-badge--${confidence}`;
+  badge.textContent = confidence.charAt(0).toUpperCase() + confidence.slice(1);
+  /* Screen reader annotation — colour alone doesn't convey meaning */
+  badge.setAttribute('aria-label', `Token confidence: ${confidence}`);
+
+  headerRow.append(modelEl, badge);
+
+  /* --- Row 2: token range --- */
+  const tokensEl = document.createElement('div');
+  tokensEl.className = 'prompt-card__metadata-tokens';
+  tokensEl.textContent = `~${min}–${max} tokens`;
+
+  /* --- Row 3: timestamps --- */
+  const timeEl = document.createElement('time');
+  timeEl.className = 'prompt-card__metadata-time';
+  timeEl.setAttribute('datetime', createdAt);
+  timeEl.textContent = `Created ${formatDate(createdAt)}`;
+
+  /* Only show updatedAt if it differs from createdAt (i.e. prompt has been edited) */
+  if (updatedAt !== createdAt) {
+    const updatedEl = document.createElement('time');
+    updatedEl.className = 'prompt-card__metadata-time';
+    updatedEl.setAttribute('datetime', updatedAt);
+    updatedEl.textContent = `Updated ${formatDate(updatedAt)}`;
+    el.append(headerRow, tokensEl, timeEl, updatedEl);
+  } else {
+    el.append(headerRow, tokensEl, timeEl);
+  }
+
+  return el;
+}
+
+/**
  * Build a card element for a single prompt object.
- * @param {{ id: string, title: string, content: string, isFavorite: boolean }} prompt
+ * @param {{ id: string, title: string, content: string, isFavorite: boolean, metadata: object|null }} prompt
  * @returns {HTMLElement}
  */
 function createCard(prompt) {
@@ -154,8 +230,18 @@ function createCard(prompt) {
 
   notesSection.append(notesToggle, notesBody);
 
+  /* Metadata section — only present when metadata has been tracked */
+  const metadataEl = createMetadataEl(prompt.metadata);
+
   footer.append(favBtn, deleteBtn);
-  card.append(title, preview, notesSection, footer);
+
+  /* Conditionally include metadata between preview and notes */
+  if (metadataEl) {
+    card.append(title, preview, metadataEl, notesSection, footer);
+  } else {
+    card.append(title, preview, notesSection, footer);
+  }
+
   return card;
 }
 
@@ -165,6 +251,13 @@ function createCard(prompt) {
  */
 function renderCards() {
   const allPrompts = loadPrompts();
+
+  /* Sort newest-first using createdAt; fall back to numeric id for legacy entries */
+  allPrompts.sort((a, b) => {
+    const aTime = a.metadata ? new Date(a.metadata.createdAt).getTime() : parseInt(a.id, 10);
+    const bTime = b.metadata ? new Date(b.metadata.createdAt).getTime() : parseInt(b.id, 10);
+    return bTime - aTime; /* descending */
+  });
 
   /* Remove all existing cards (keep empty-state element in DOM) */
   Array.from(cardGrid.querySelectorAll('.prompt-card')).forEach(el => el.remove());
@@ -205,9 +298,20 @@ function handleSubmit(e) {
   e.preventDefault();
 
   const title   = titleInput.value.trim();
+  const model   = modelInput.value.trim();
   const content = contentInput.value.trim();
 
-  if (!title || !content) return;
+  if (!title || !model || !content) return;
+
+  /* Build metadata — wrapped in try/catch so a validation error surfaces without crashing */
+  let metadata = null;
+  try {
+    metadata = trackModel(model, content);
+  } catch (err) {
+    /* Show the error inline rather than silently swallowing it */
+    alert(`Metadata error: ${err.message}`);
+    return;
+  }
 
   /* New prompts start as unfavourited with an empty note */
   const newPrompt = {
@@ -216,6 +320,7 @@ function handleSubmit(e) {
     content,
     isFavorite: false,
     notes:      '',
+    metadata,
   };
 
   const prompts = loadPrompts();
@@ -238,6 +343,16 @@ function handleSaveNote(id) {
   /* Read from the textarea on the matching card */
   const textarea = document.querySelector(`[data-id="${id}"] .prompt-card__notes-input`);
   prompt.notes = textarea ? textarea.value.trim() : '';
+
+  /* Stamp updatedAt on note save so the card reflects the latest edit time */
+  if (prompt.metadata) {
+    try {
+      prompt.metadata = updateTimestamps(prompt.metadata);
+    } catch (err) {
+      console.warn('updateTimestamps failed:', err.message);
+    }
+  }
+
   savePrompts(prompts);
   renderCards();
 }
