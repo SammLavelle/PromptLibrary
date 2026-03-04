@@ -57,6 +57,13 @@
         <section class="library-section">
           <h2 class="library-section__heading">Saved Prompts</h2>
 
+          <!-- Filter bar: All / Favourites toggle — state managed in app.js.
+               role="group" + aria-label gives screen readers context that these are a mutually exclusive set (S3) -->
+          <div class="filter-bar" id="filterBar" role="group" aria-label="Filter prompts">
+            <button class="filter-bar__btn filter-bar__btn--active" data-filter="all">All</button>
+            <button class="filter-bar__btn" data-filter="favourites">Favourites</button>
+          </div>
+
           <!-- Cards are injected here by app.js -->
           <div class="card-grid" id="cardGrid">
             <!-- Empty state shown when no prompts exist -->

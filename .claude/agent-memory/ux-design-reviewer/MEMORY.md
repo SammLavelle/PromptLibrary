@@ -22,6 +22,9 @@
 - Interactive elements need hover + active/focus states consistent with existing button patterns
 - Accessibility: `.sr-only` utility class already exists for screen-reader-only text
 - Touch targets: existing buttons use `var(--space-sm) var(--space-md)` padding — flag anything smaller
+- Heart button currently uses only `var(--space-xs)` padding — known undersized target, not yet fixed
+- Known WCAG AA gap: white on --color-primary (~2.8:1) fails 4.5:1 at text-sm; affects filter bar active state
+- No :focus-visible on card or filter buttons — only form inputs have custom focus rings
 
 ## See also
 - `patterns.md` — detailed component and layout patterns
