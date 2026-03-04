@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prompt Library</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Page layout wrapper -->
+  <div class="page">
+
+    <!-- Site header -->
+    <header class="header">
+      <h1 class="header__title">Prompt Library</h1>
+      <p class="header__subtitle">Save and manage your AI prompts</p>
+    </header>
+
+    <!-- Main content area -->
+    <main class="main">
+
+      <!-- Form section for adding a new prompt -->
+      <section class="form-section">
+        <h2 class="form-section__heading">Add a Prompt</h2>
+
+        <form class="form" id="promptForm">
+
+          <div class="form__field">
+            <label class="form__label" for="promptTitle">Title</label>
+            <input
+              class="form__input"
+              type="text"
+              id="promptTitle"
+              placeholder="e.g. Summarise an article"
+              required
+            />
+          </div>
+
+          <div class="form__field">
+            <label class="form__label" for="promptContent">Prompt</label>
+            <textarea
+              class="form__textarea"
+              id="promptContent"
+              placeholder="Enter your prompt here..."
+              rows="5"
+              required
+            ></textarea>
+          </div>
+
+          <button class="form__submit btn btn--primary" type="submit">
+            Save Prompt
+          </button>
+
+        </form>
+      </section>
+
+      <!-- Library section displaying saved prompts -->
+      <section class="library">
+        <h2 class="library__heading">Saved Prompts</h2>
+        <p class="library__empty" id="emptyMessage">No prompts saved yet.</p>
+
+        <!-- Prompt cards are injected here by JS -->
+        <ul class="library__list" id="promptList"></ul>
+      </section>
+
+    </main>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

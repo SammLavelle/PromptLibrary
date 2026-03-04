@@ -1,0 +1,353 @@
+/* ==========================================================================
+   INVERTED TRIANGLE CSS ARCHITECTURE
+   1. Settings    – custom properties (design tokens)
+   2. Generic     – reset / normalise
+   3. Elements    – bare HTML element styles
+   4. Objects     – layout patterns (no cosmetics)
+   5. Components  – UI components
+   6. Utilities   – single-purpose helpers
+   ========================================================================== */
+
+
+/* --------------------------------------------------------------------------
+   1. SETTINGS – design tokens
+   -------------------------------------------------------------------------- */
+
+:root {
+  /* Colours */
+  --color-bg:          #0f1117;
+  --color-surface:     #1a1d27;
+  --color-surface-alt: #22263a;
+  --color-border:      #2e3250;
+  --color-accent:      #6c63ff;
+  --color-accent-hover:#8b84ff;
+  --color-danger:      #ff4f4f;
+  --color-danger-hover:#ff7070;
+  --color-text:        #e8eaf6;
+  --color-text-muted:  #8891b2;
+
+  /* Typography */
+  --font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-size-sm:  0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg:  1.125rem;
+  --font-size-xl:  1.5rem;
+  --font-size-2xl: 2rem;
+
+  /* Spacing */
+  --space-xs:  0.25rem;
+  --space-sm:  0.5rem;
+  --space-md:  1rem;
+  --space-lg:  1.5rem;
+  --space-xl:  2rem;
+  --space-2xl: 3rem;
+
+  /* Borders */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.4);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.5);
+
+  /* Transitions */
+  --transition: 150ms ease;
+}
+
+
+/* --------------------------------------------------------------------------
+   2. GENERIC – reset
+   -------------------------------------------------------------------------- */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* Remove list styling on ul/ol with a class – they are components */
+ul[class], ol[class] {
+  list-style: none;
+}
+
+
+/* --------------------------------------------------------------------------
+   3. ELEMENTS – bare HTML tags
+   -------------------------------------------------------------------------- */
+
+html {
+  font-size: 16px;
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-base);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+h1, h2, h3 {
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+button {
+  cursor: pointer;
+  font-family: inherit;
+  font-size: inherit;
+  border: none;
+  background: none;
+}
+
+input, textarea {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+textarea {
+  resize: vertical;
+}
+
+
+/* --------------------------------------------------------------------------
+   4. OBJECTS – layout
+   -------------------------------------------------------------------------- */
+
+/* Full-width centered wrapper */
+.page {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: var(--space-xl) var(--space-md);
+}
+
+/* Two-region vertical stack */
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xl);
+}
+
+
+/* --------------------------------------------------------------------------
+   5. COMPONENTS
+   -------------------------------------------------------------------------- */
+
+/* --- Header ---------------------------------------------------------------- */
+
+.header {
+  margin-bottom: var(--space-2xl);
+  text-align: center;
+}
+
+.header__title {
+  font-size: var(--font-size-2xl);
+  color: var(--color-text);
+  letter-spacing: -0.02em;
+}
+
+.header__subtitle {
+  margin-top: var(--space-xs);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+
+/* --- Form section ---------------------------------------------------------- */
+
+.form-section {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-xl);
+  box-shadow: var(--shadow-md);
+}
+
+.form-section__heading {
+  font-size: var(--font-size-lg);
+  margin-bottom: var(--space-lg);
+  color: var(--color-text);
+}
+
+/* --- Form ------------------------------------------------------------------ */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.form__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.form__label {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.form__input,
+.form__textarea {
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  padding: var(--space-sm) var(--space-md);
+  outline: none;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+/* Focus ring using accent colour */
+.form__input:focus,
+.form__textarea:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(108, 99, 255, 0.2);
+}
+
+.form__input::placeholder,
+.form__textarea::placeholder {
+  color: var(--color-text-muted);
+  opacity: 0.6;
+}
+
+.form__submit {
+  align-self: flex-start; /* don't stretch full width */
+}
+
+
+/* --- Button variants ------------------------------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-lg);
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+  transition: background-color var(--transition), transform var(--transition);
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+/* Primary – accent filled */
+.btn--primary {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+.btn--primary:hover {
+  background: var(--color-accent-hover);
+}
+
+/* Ghost danger – used on delete */
+.btn--ghost-danger {
+  background: transparent;
+  color: var(--color-danger);
+  border: 1px solid transparent;
+  padding: var(--space-xs) var(--space-sm);
+  font-size: var(--font-size-sm);
+  border-radius: var(--radius-sm);
+}
+
+.btn--ghost-danger:hover {
+  border-color: var(--color-danger);
+  background: rgba(255, 79, 79, 0.08);
+  color: var(--color-danger-hover);
+}
+
+
+/* --- Library --------------------------------------------------------------- */
+
+.library__heading {
+  font-size: var(--font-size-lg);
+  margin-bottom: var(--space-md);
+}
+
+.library__empty {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* Hide empty message when list has items – toggled by JS class */
+.library__empty--hidden {
+  display: none;
+}
+
+.library__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+
+/* --- Prompt card ----------------------------------------------------------- */
+
+/* BEM block: prompt-card */
+.prompt-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-lg);
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--transition);
+}
+
+.prompt-card:hover {
+  border-color: var(--color-accent);
+}
+
+/* Card header row – title + delete button */
+.prompt-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-md);
+  margin-bottom: var(--space-sm);
+}
+
+.prompt-card__title {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+/* Prompt body text */
+.prompt-card__body {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  white-space: pre-wrap;   /* respect line-breaks in stored prompt */
+  word-break: break-word;
+}
+
+/* Timestamp below content */
+.prompt-card__meta {
+  margin-top: var(--space-sm);
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  opacity: 0.6;
+}
+
+
+/* --------------------------------------------------------------------------
+   6. UTILITIES
+   -------------------------------------------------------------------------- */
+
+/* Screen-reader only */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+}
